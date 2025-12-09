@@ -1,0 +1,63 @@
+{
+    "compilerOptions": {
+        "target": "ES2020",
+        "module": "commonjs",
+        "lib": [
+            "ES2020"
+        ],
+        "outDir": "./dist",
+        "rootDir": "./src",
+        "removeComments": true,
+        "strict": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "moduleResolution": "node",
+        "allowSyntheticDefaultImports": true,
+        "noImplicitAny": false,
+        "strictNullChecks": true,
+        "strictFunctionTypes": true,
+        "noUnusedLocals": false,
+        "noUnusedParameters": false,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "baseUrl": ".",
+        "paths": {
+            "@/*": [
+                "src/*"
+            ],
+            "@config/*": [
+                "src/app/config/*"
+            ],
+            "@middlewares/*": [
+                "src/app/middlewares/*"
+            ],
+            "@modules/*": [
+                "src/app/modules/*"
+            ],
+            "@utils/*": [
+                "src/app/utils/*"
+            ],
+            "@types/*": [
+                "src/app/types/*"
+            ]
+        },
+        "types": [
+            "node",
+            "jest"
+        ],
+        "typeRoots": [
+            "./node_modules/@types",
+            "./src/app/types"
+        ]
+    },
+    "include": [
+        "src/**/*"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist",
+        "**/*.test.ts"
+    ]
+}

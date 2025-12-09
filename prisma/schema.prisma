@@ -1,0 +1,228 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum UserRole {
+  SUPER_ADMIN
+  HOTEL_ADMIN
+  MANAGER
+  RECEPTIONIST
+  STAFF
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+  CLEANING
+  OUT_OF_ORDER
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  NET_BANKING
+  WALLET
+}
+
+// Models
+model Hotel {
+  id          String   @id @default(uuid())
+  name        String
+  email       String   @unique
+  phone       String
+  address     Json
+  description String?
+  amenities   String[]
+  images      String[]
+  settings    Json?
+  isActive    Boolean  @default(true)
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  hotelUsers  HotelUser[]
+  rooms       Room[]
+  bookings    Booking[]
+  inventory   InventoryItem[]
+  invoices    Invoice[]
+
+  @@index([email])
+  @@map("hotels")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  phone     String
+  role      UserRole @default(STAFF)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  hotelUsers HotelUser[]
+  bookings   Booking[]
+  invoices   Invoice[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model HotelUser {
+  id        String   @id @default(uuid())
+  hotelId   String
+  userId    String
+  role      UserRole
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, userId])
+  @@index([hotelId])
+  @@index([userId])
+  @@map("hotel_users")
+}
+
+model Room {
+  id          String     @id @default(uuid())
+  hotelId     String
+  roomNumber  String
+  roomType    String
+  floor       Int
+  capacity    Int
+  basePrice   Float
+  description String?
+  amenities   String[]
+  images      String[]
+  status      RoomStatus @default(AVAILABLE)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  hotel    Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@unique([hotelId, roomNumber])
+  @@index([hotelId])
+  @@index([status])
+  @@map("rooms")
+}
+
+model Booking {
+  id             String        @id @default(uuid())
+  hotelId        String
+  roomId         String
+  userId         String
+  guestName      String
+  guestEmail     String
+  guestPhone     String
+  checkInDate    DateTime
+  checkOutDate   DateTime
+  numberOfGuests Int
+  totalAmount    Float
+  paidAmount     Float         @default(0)
+  status         BookingStatus @default(PENDING)
+  specialRequests String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  // Relations
+  hotel    Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  room     Room      @relation(fields: [roomId], references: [id])
+  user     User      @relation(fields: [userId], references: [id])
+  invoices Invoice[]
+
+  @@index([hotelId])
+  @@index([roomId])
+  @@index([userId])
+  @@index([status])
+  @@index([checkInDate, checkOutDate])
+  @@map("bookings")
+}
+
+model InventoryItem {
+  id          String   @id @default(uuid())
+  hotelId     String
+  name        String
+  category    String
+  quantity    Int
+  unit        String
+  minQuantity Int      @default(0)
+  price       Float
+  supplier    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId])
+  @@index([category])
+  @@map("inventory_items")
+}
+
+model Invoice {
+  id            String        @id @default(uuid())
+  hotelId       String
+  bookingId     String?
+  userId        String
+  invoiceNumber String        @unique
+  items         Json
+  subtotal      Float
+  tax           Float
+  discount      Float         @default(0)
+  total         Float
+  paidAmount    Float         @default(0)
+  paymentStatus PaymentStatus @default(PENDING)
+  paymentMethod PaymentMethod?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Relations
+  hotel   Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  booking Booking? @relation(fields: [bookingId], references: [id])
+  user    User     @relation(fields: [userId], references: [id])
+
+  @@index([hotelId])
+  @@index([bookingId])
+  @@index([userId])
+  @@index([paymentStatus])
+  @@map("invoices")
+}
